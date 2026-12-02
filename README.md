@@ -1,23 +1,8 @@
 # komisyon_analiz
 
-Bankaların komisyon ücretlerini günlük olarak takip eden ve Excel'e yazan otomasyon aracı.
+Banka komisyon ücretlerini günlük olarak takip eden ve Excel'e yazan otomasyon aracı.
 
-## Ne yapar?
-
-Bu proje şu anda **Garanti BBVA** için çalışmaktadır:
-
-- [Garanti BBVA Ürün ve Hizmet Ücretleri](https://www.garantibbva.com.tr/urun-ve-hizmet-ucretleri) sayfasındaki tüm kategori ve masraf kalemlerini otomatik olarak çeker.
-- Çekilen verileri `garanti_komisyonlar.xlsx` dosyasına yazar.
-- Değer değişmemişse dokunmaz; değer değişmişse ilgili hücreyi günceller ve **GÜNCELLEME TARİHİ** kolonuna o günün tarihini yazar.
-- Yeni bir masraf kalemi sitede çıkarsa, otomatik olarak yeni bir satır ekler.
-- Sitede artık bulunmayan kalemler Excel'den silinmez, olduğu gibi kalır.
-
-## Excel yapısı
-
-| KATEGORİ | MASRAF | ASGARİ TUTAR | ASGARİ ORAN | AZAMİ TUTAR | AZAMİ ORAN | AÇIKLAMA | GÜNCELLEME TARİHİ |
-|---|---|---|---|---|---|---|---|
-
-## Manuel çalıştırma
+## Kullanım
 
 ```bash
 pip install -r requirements.txt
@@ -25,19 +10,22 @@ playwright install --with-deps chromium
 python main.py
 ```
 
-Çalıştırdıktan sonra `garanti_komisyonlar.xlsx` dosyası oluşur veya güncellenir.
+Ana akış şu bankaları günceller:
 
-## Otomatik çalışma (GitHub Actions)
+- Garanti BBVA
+- Yapı Kredi
+- İş Bankası
+- Akbank
+- QNB
+- Denizbank
+- VakıfBank
+- TEB
+- Ziraat
 
-`.github/workflows/daily-scrape.yml` dosyası her gün **Türkiye saati ile 08:00**'de (UTC 05:00) otomatik olarak çalışır:
+Halkbank geçici olarak ana pipeline dışında tutulmuştur. Bunun için `scraper_halkbank.py` verileri çalıştırılmayacak, `HALKBANK` satırı oluşturulmayacak ve mevcut Excel dosyası yeniden oluşturulurken banka satırları kaldırılacaktır.
 
-1. Scraper'ı çalıştırır.
-2. Excel dosyasını günceller.
-3. Değişiklik varsa otomatik olarak commit edip repoya push eder.
+## Otomatik çalışma
 
-Manuel olarak da tetiklemek isterseniz: **Actions** sekmesi → **Günlük Komisyon Güncelleme** → **Run workflow**.
+`.github/workflows/daily-scrape.yml` dosyası Türkiye saatiyle her gün 10:00 civarında GitHub Actions üzerinde çalışır ve `komisyonlar_guncel.xlsx` dosyasını günceller.
 
-## İleride eklenecekler
-
-- Diğer bankaların (Ziraat, İş Bankası, Yapı Kredi, Akbank vb.) eklenmesi.
-- Kod, banka bazlı scraper fonksiyonlarına ayrılacak şekilde genişletilebilir yapıda tasarlanmıştır.
+Halkbank scraper'ı olmadan herhangi bir banka verisi çekilemez veya güvenlik kontrolünden geçemezse ana Excel mevcut haliyle korunur.
