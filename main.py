@@ -1,17 +1,7 @@
 """
 Banka komisyon ücretleri takip botu - final güvenli ana akış.
 
-Akış:
-1) 10 doğrulanmış primary scraper çalışır.
-2) Scraper sürümleri + global safety guard doğrulanır.
-3) supplemental_sources.py resmî ikincil kaynaklarla eksikleri tamamlar.
-4) Excel önce geçici dosyaya yazılır.
-5) update_comparison.py aynı geçici dosyada KARŞILAŞTIRMA sayfasını üretir.
-6) KARŞILAŞTIRMA sayfası gerçekten oluşmadan final Excel değiştirilmez.
-7) Her şey başarılıysa geçici dosya atomik olarak komisyonlar_guncel.xlsx olur.
-
-Kullanım:
-    python main.py
+Halkbank geçici olarak bu pipeline'a dahil değildir.
 """
 
 from __future__ import annotations
@@ -36,24 +26,6 @@ from supplemental_sources import (
     print_supplemental_report,
 )
 import update_comparison as _comparison_module
-
-# Eski/mixed update_comparison.py yanlışlıkla repoda kalırsa Python import
-# aşamasında patlamak yerine aşağıdaki sürüm kontrolü anlaşılır hata verir.
-COMPARISON_SHEET = getattr(
-    _comparison_module,
-    "COMPARISON_SHEET",
-    "KARŞILAŞTIRMA",
-)
-COMPARISON_VERSION = getattr(
-    _comparison_module,
-    "COMPARISON_VERSION",
-    "SÜRÜM_BİLGİSİ_YOK",
-)
-update_comparison_sheet = getattr(
-    _comparison_module,
-    "update_comparison_sheet",
-    None,
-)
 from update_excel import (
     EXCEL_DOSYA_ADI,
     EXCEL_WRITER_VERSION,
@@ -61,42 +33,41 @@ from update_excel import (
     final_excel_gorunumunu_temizle,
 )
 
+COMPARISON_SHEET = getattr(_comparison_module, "COMPARISON_SHEET", "KARŞILAŞTIRMA")
+COMPARISON_VERSION = getattr(_comparison_module, "COMPARISON_VERSION", "SÜRÜM_BİLGİSİ_YOK")
+update_comparison_sheet = getattr(_comparison_module, "update_comparison_sheet", None)
 
-MAIN_VERSION = "2026-08-27-v39-tcmb-fast-system-limit"
+MAIN_VERSION = "2026-12-02-v40-halkbank-excluded"
 EXPECTED_SUPPLEMENTAL_VERSION = "2026-08-27-v18-tcmb-fast-system-limit"
 EXPECTED_COMPARISON_VERSION = "2026-08-26-v30-fast-source-limit-note"
 EXPECTED_EXCEL_WRITER_VERSION = "2026-08-24-v4-filter-data-quality-report"
 
-# Primary scraper güvenlik retry ayarları.
-# İlk deneme + 2 tekrar = toplam 3 deneme.
 MAX_SCRAPE_ATTEMPTS = 3
 RETRY_WAIT_SECONDS = 3
 
-
+# Halkbank, bu sürümde ana Excel akışına dahil değildir.
 BANKA_SIRASI = [
-    ("GARANTİ",   "scraper",            "scrape_garanti_bbva"),
-    ("YAPIKREDI", "scraper_yapikredi",  "scrape_yapikredi"),
-    ("İŞBANKASI", "scraper_isbank",     "scrape_isbank"),
-    ("AKBANK",    "scraper_akbank",     "scrape_akbank"),
-    ("QNB",       "scraper_qnb",        "scrape_qnb"),
-    ("DENİZBANK", "scraper_denizbank",  "scrape_denizbank"),
-    ("HALKBANK",  "scraper_halkbank",   "scrape_halkbank"),
-    ("VAKIFBANK", "scraper_vakifbank",  "scrape_vakifbank"),
-    ("TEB",       "scraper_teb",        "scrape_teb"),
-    ("ZİRAAT",    "scraper_ziraat",     "scrape_ziraat"),
+    ("GARANTİ", "scraper", "scrape_garanti_bbva"),
+    ("YAPIKREDI", "scraper_yapikredi", "scrape_yapikredi"),
+    ("İŞBANKASI", "scraper_isbank", "scrape_isbank"),
+    ("AKBANK", "scraper_akbank", "scrape_akbank"),
+    ("QNB", "scraper_qnb", "scrape_qnb"),
+    ("DENİZBANK", "scraper_denizbank", "scrape_denizbank"),
+    ("VAKIFBANK", "scraper_vakifbank", "scrape_vakifbank"),
+    ("TEB", "scraper_teb", "scrape_teb"),
+    ("ZİRAAT", "scraper_ziraat", "scrape_ziraat"),
 ]
 
 EXPECTED_VERSIONS = {
-    "GARANTİ":   "2026-08-19-v2-garanti-integrity",
+    "GARANTİ": "2026-08-19-v2-garanti-integrity",
     "YAPIKREDI": "2026-08-18-v8-complete-fee-hierarchy",
     "İŞBANKASI": "2026-08-24-v4-isbank-zero-date-cleanup",
-    "AKBANK":    "2026-08-19-v4-akbank-context-fix",
-    "QNB":       "2026-08-19-v5-qnb-category-fix",
+    "AKBANK": "2026-08-19-v4-akbank-context-fix",
+    "QNB": "2026-08-19-v5-qnb-category-fix",
     "DENİZBANK": "2026-08-19-v2-denizbank-integrity",
-    "HALKBANK":  "2026-08-26-v8-halkbank-targeted-api-recovery",
     "VAKIFBANK": "2026-08-19-v3-vakifbank-channel-currency-fix",
-    "TEB":       "2026-08-19-v5-teb-category-normalization",
-    "ZİRAAT":    "2026-08-24-v5-ziraat-full-descriptions",
+    "TEB": "2026-08-19-v5-teb-category-normalization",
+    "ZİRAAT": "2026-08-24-v5-ziraat-full-descriptions",
 }
 
 
@@ -125,8 +96,7 @@ def _component_versions_ok() -> bool:
 
     if not callable(update_comparison_sheet):
         print(
-            "[FATAL] update_comparison.py içinde update_comparison_sheet() "
-            "fonksiyonu bulunamadı.",
+            "[FATAL] update_comparison.py içinde update_comparison_sheet() fonksiyonu bulunamadı.",
             file=sys.stderr,
         )
         ok = False
@@ -142,7 +112,7 @@ def _component_versions_ok() -> bool:
     return ok
 
 
-def _try_scrape(banka_adi, fn):
+def _try_scrape(banka_adi: str, fn):
     try:
         satirlar = fn()
         if satirlar is None:
@@ -170,81 +140,44 @@ def _version_ok(banka_adi: str, module) -> bool:
     return True
 
 
-
 def _bank_guard_problem_banks(guard) -> set[str]:
-    """
-    Guard raporundaki banka-bazlı hatalardan hangi scraper'ların yeniden
-    denenmesi gerektiğini çıkarır.
-
-    TOPLAM hatası tek başına varsa güvenli olmak için tüm bankalar tekrar
-    denenir. Sürüm hataları burada çözülmez; onlar ayrıca bloklanır.
-    """
     retry_banks: set[str] = set()
-
     for error in getattr(guard, "errors", ()):
         text = str(error)
-
         for bank in BASELINE_COUNTS:
             if text.startswith(f"{bank}:"):
                 retry_banks.add(bank)
-
         if text.startswith("TOPLAM:") and not retry_banks:
             retry_banks.update(BASELINE_COUNTS)
-
     return retry_banks
 
 
 def _count_status(bank: str, rows) -> str:
     baseline = BASELINE_COUNTS[bank]
-
     if rows is None:
         return f"veri yok | ref={baseline}"
-
     try:
         count = len(rows)
     except TypeError:
-        rows = list(rows)
         count = len(rows)
-
-    min_count = int(baseline * MIN_RATIO)
-    max_count = int(baseline * MAX_RATIO)
-
     return (
         f"satır={count} | ref={baseline} | "
-        f"güvenli_aralık={min_count}-{max_count}"
+        f"güvenli_aralık={int(baseline * MIN_RATIO)}-{int(baseline * MAX_RATIO)}"
     )
 
 
-def _retry_failed_primary_scrapers(
-    primary_data: dict,
-    scraper_functions: dict,
-    version_errors: list[str],
-):
-    """
-    İlk safety guard başarısız olduğunda yalnız problemli primary scraper'ları
-    tekrar çalıştırır.
-
-    Güvenlik sınırları DEĞİŞTİRİLMEZ.
-    Bir tekrar başarılı olursa yeni veri kullanılır. Başarısız/None sonuç eski
-    kullanılabilir sonucu silmez.
-    """
+def _retry_failed_primary_scrapers(primary_data: dict, scraper_functions: dict, version_errors: list[str]):
     guard = validate_run(primary_data)
-
     if version_errors:
         for bank in version_errors:
-            guard.errors.append(
-                f"{bank}: doğrulanmış scraper sürümü yüklenmedi."
-            )
+            guard.errors.append(f"{bank}: doğrulanmış scraper sürümü yüklenmedi.")
         guard.ok = False
 
     if guard.ok:
         return primary_data, guard
 
     retry_banks = _bank_guard_problem_banks(guard)
-
-    # Sürüm uyuşmazlığı retry ile çözülmez.
     retry_banks.difference_update(version_errors)
-
     if not retry_banks:
         return primary_data, guard
 
@@ -252,80 +185,47 @@ def _retry_failed_primary_scrapers(
     print("=" * 68)
     print("PRIMARY OTOMATİK TEKRAR KONTROLÜ")
     print("=" * 68)
-    print(
-        "[retry] İlk güvenlik kontrolü geçmedi. "
-        "Yalnız problemli bankalar tekrar çekilecek."
-    )
+    print("[retry] İlk güvenlik kontrolü geçmedi. Yalnız problemli bankalar tekrar çekilecek.")
 
     for bank in sorted(retry_banks):
         print(f"[retry] {bank}: {_count_status(bank, primary_data.get(bank))}")
 
-    # İlk scrape zaten 1. denemeydi. Burada 2 ve 3. denemeleri yapıyoruz.
     for attempt in range(2, MAX_SCRAPE_ATTEMPTS + 1):
         if not retry_banks:
             break
-
         print()
-        print(
-            f"[retry] Tur {attempt}/{MAX_SCRAPE_ATTEMPTS} "
-            f"| bankalar={', '.join(sorted(retry_banks))}"
-        )
-
+        print(f"[retry] Tur {attempt}/{MAX_SCRAPE_ATTEMPTS} | bankalar={', '.join(sorted(retry_banks))}")
         if RETRY_WAIT_SECONDS:
             time.sleep(RETRY_WAIT_SECONDS)
 
-        for bank in list(sorted(retry_banks)):
+        for bank in sorted(retry_banks):
             fn = scraper_functions.get(bank)
-
             if fn is None:
-                print(
-                    f"[retry][ATLANDI] {bank}: scraper fonksiyonu hazır değil.",
-                    file=sys.stderr,
-                )
+                print(f"[retry][ATLANDI] {bank}: scraper fonksiyonu hazır değil.", file=sys.stderr)
                 continue
-
             print(f"\n--- {bank} yeniden çekiliyor ({attempt}/{MAX_SCRAPE_ATTEMPTS}) ---")
             rows = _try_scrape(bank, fn)
-
-            # Başarısız tekrar, elimizdeki önceki veriyi silmesin.
             if rows is not None:
                 primary_data[bank] = rows
 
         guard = validate_run(primary_data)
-
         if version_errors:
             for bank in version_errors:
-                guard.errors.append(
-                    f"{bank}: doğrulanmış scraper sürümü yüklenmedi."
-                )
+                guard.errors.append(f"{bank}: doğrulanmış scraper sürümü yüklenmedi.")
             guard.ok = False
 
         if guard.ok:
             print()
-            print(
-                f"[retry] BAŞARILI - güvenlik kontrolü "
-                f"{attempt}. denemede geçti."
-            )
+            print(f"[retry] BAŞARILI - güvenlik kontrolü {attempt}. denemede geçti.")
             print("=" * 68)
             return primary_data, guard
 
         retry_banks = _bank_guard_problem_banks(guard)
         retry_banks.difference_update(version_errors)
 
-        if retry_banks:
-            for bank in sorted(retry_banks):
-                print(
-                    f"[retry] hâlâ sorunlu: {bank} | "
-                    f"{_count_status(bank, primary_data.get(bank))}"
-                )
-
     print()
-    print(
-        "[retry] Tekrarlar tamamlandı; güvenlik kontrolü hâlâ geçmiyor. "
-        "Yanlış/eksik veri yazılmaması için Excel bloke kalacak."
-    )
+    print("[retry] Tekrarlar tamamlandı; güvenlik kontrolü hâlâ geçmiyor. Excel bloke kalacak.")
     print("=" * 68)
-
     return primary_data, guard
 
 
@@ -347,7 +247,6 @@ def _cleanup(path: Path) -> None:
 
 
 def _xlsx_sheet_names(path: Path) -> list[str]:
-    """openpyxl'e bağımlı olmadan final xlsx içindeki sheet isimlerini doğrular."""
     ns = {"x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
     with zipfile.ZipFile(path) as zf:
         root = ET.fromstring(zf.read("xl/workbook.xml"))
@@ -363,9 +262,7 @@ def _verify_comparison_file(path: Path, comparison: dict) -> None:
 
     names = _xlsx_sheet_names(path)
     if COMPARISON_SHEET not in names:
-        raise RuntimeError(
-            f"{COMPARISON_SHEET} sayfası Excel içinde bulunamadı. Sheetler={names}"
-        )
+        raise RuntimeError(f"{COMPARISON_SHEET} sayfası Excel içinde bulunamadı. Sheetler={names}")
 
     rows = int(comparison.get("comparison_rows", 0) or 0)
     possible = int(comparison.get("possible_cells", 0) or 0)
@@ -379,11 +276,7 @@ def _verify_comparison_file(path: Path, comparison: dict) -> None:
             f"satır={rows}, mantıksal_hücre={possible}"
         )
 
-    # N/A artık eşleştirme mantığı hatası kabul edilir. Veri gerçekten bankada
-    # ayrı tarife olarak yayımlanmıyorsa SOURCE_GAP / resmî durum metni kullanılır.
-    if missing != 0 and not (
-    source_gaps > 0 or ambiguous > 0
-):
+    if missing != 0 and not (source_gaps > 0 or ambiguous > 0):
         raise RuntimeError(
             f"Karşılaştırmada açıklamasız N/A kaldı: {missing}. Final Excel yayınlanmadı."
         )
@@ -398,8 +291,6 @@ def _verify_comparison_file(path: Path, comparison: dict) -> None:
 def main() -> int:
     print("=== Banka Komisyon Ücretleri Takip Botu ===")
 
-    # En başta yanlış dosya/sürüm kullanımı yakalanır. Böylece geçmişteki
-    # v1 update_comparison veya comparison çağırmayan eski main sessizce çalışamaz.
     if not _component_versions_ok():
         return 5
 
@@ -407,7 +298,6 @@ def main() -> int:
     version_errors = []
     scraper_functions = {}
 
-    # 1) PRIMARY SCRAPER'LAR
     for banka_adi, module_name, func_name in BANKA_SIRASI:
         print(f"\n--- {banka_adi} çekiliyor ---")
         try:
@@ -427,31 +317,18 @@ def main() -> int:
         except Exception as exc:
             print(f"[HATA] {banka_adi}: {exc}", file=sys.stderr)
 
-    # 2) PRIMARY GLOBAL SAFETY GUARD + OTOMATİK RETRY
-    #
-    # İlk koşu geçmezse güvenlik sınırlarını gevşetmek yerine yalnız sorunlu
-    # scraper'lar iki kez daha denenir. Böylece geçici site/timeout/DOM yükleme
-    # sorunları toparlanabilir; kalıcı veya şüpheli veri değişiminde Excel yine
-    # korunur.
-    primary_data, guard = _retry_failed_primary_scrapers(
-        primary_data,
-        scraper_functions,
-        version_errors,
-    )
-
+    primary_data, guard = _retry_failed_primary_scrapers(primary_data, scraper_functions, version_errors)
     print_guard_report(guard)
 
     if not guard.ok:
         print(
-            "\n[SONUÇ] Primary güvenlik kontrolü, otomatik tekrarların ardından "
-            "da geçmedi. Excel güncellenmedi; son doğru dosya korunuyor.",
+            "\n[SONUÇ] Primary güvenlik kontrolü geçmedi. Excel güncellenmedi; son doğru dosya korunuyor.",
             file=sys.stderr,
         )
         return 2
 
     primary_total = sum(len(v) for v in primary_data.values())
 
-    # 3) RESMÎ EK KAYNAKLAR
     try:
         enriched_data, supplemental_report = enrich_all(primary_data)
     except Exception as exc:
@@ -461,32 +338,21 @@ def main() -> int:
     print_supplemental_report(supplemental_report)
     if not supplemental_report.ok:
         print(
-            "\n[SONUÇ] Kritik ek resmî kaynak kontrolü geçmedi. "
-            "Excel güncellenmedi; son doğru dosya korunuyor.",
+            "\n[SONUÇ] Kritik ek resmî kaynak kontrolü geçmedi. Excel güncellenmedi; son doğru dosya korunuyor.",
             file=sys.stderr,
         )
         return 3
 
     enriched_total = sum(len(v) for v in enriched_data.values())
-    print(
-        f"[main] Primary toplam={primary_total} | "
-        f"ek kaynak sonrası={enriched_total} | net ek={enriched_total - primary_total}"
-    )
+    print(f"[main] Primary toplam={primary_total} | ek kaynak sonrası={enriched_total} | net ek={enriched_total - primary_total}")
 
-    # 4) ATOMİK EXCEL + KARŞILAŞTIRMA
     final_path = Path(EXCEL_DOSYA_ADI)
     temp_path = _prepare_temp_excel(final_path)
 
     try:
         ozet = excel_guncelle_coklu(enriched_data, str(temp_path))
-
-        # Teknik supplemental marker'ları KARŞILAŞTIRMA eşleştirmesi için burada
-        # hâlâ korunur. Önce karşılaştırma üretilir.
         comparison = update_comparison_sheet(str(temp_path))
 
-        # Karşılaştırma tamamlandıktan sonra yalnız final KOMİSYONLAR görünümü
-        # temizlenir. Böylece eşleştirme mantığı bozulmaz, kullanıcı teknik
-        # SERVICE/CHANNEL/SUPPLEMENTAL metinlerini görmez.
         display_cleanup = final_excel_gorunumunu_temizle(str(temp_path))
         print(
             "[main] Final görünüm temizlendi: "
@@ -495,23 +361,16 @@ def main() -> int:
         )
         print(
             "[main] Veri kalite özeti: "
-            f"kaynak_tarihi_yayımlanmayan/alınamayan="
-            f"{ozet.get('kaynak_tarihi_bos', 0)} | "
-            f"ayrı_sayısal_ücret_yayımlanmayan="
-            f"{ozet.get('ucret_alani_bos', 0)}"
+            f"kaynak_tarihi_bos={ozet.get('kaynak_tarihi_bos', 0)} | "
+            f"ucret_alani_bos={ozet.get('ucret_alani_bos', 0)}"
         )
 
         _verify_comparison_file(temp_path, comparison)
-
-        # Yalnız yukarıdaki tüm kontroller başarılıysa final dosya değiştirilir.
         temp_path.replace(final_path)
 
-        # Replace sonrasında da sheet varlığını bir kez daha doğrula.
         final_names = _xlsx_sheet_names(final_path)
         if COMPARISON_SHEET not in final_names:
-            raise RuntimeError(
-                f"Final Excel'e geçişten sonra {COMPARISON_SHEET} kayboldu: {final_names}"
-            )
+            raise RuntimeError(f"Final Excel'e geçişten sonra {COMPARISON_SHEET} kayboldu: {final_names}")
 
     except Exception as exc:
         _cleanup(temp_path)
